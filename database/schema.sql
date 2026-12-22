@@ -19,4 +19,4 @@ CREATE TABLE lapangan (
     id_lapangan INT AUTO_INCREMENT PRIMARY KEY,
     nama_lapangan VARCHAR(50) NOT NULL UNIQUE,
     jenis_rumput VARCHAR(50) NOT NULL
-);f
+);
