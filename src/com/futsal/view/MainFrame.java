@@ -19,14 +19,29 @@ public class MainFrame extends JFrame {
         JMenu menuTransaksi = new JMenu("Transaksi");
         JMenu menuLaporan = new JMenu("Laporan");
 
-        menuMaster.add(new JMenuItem("Pelanggan"));
+        // Menu Pelanggan (sudah terhubung ke PelangganForm)
+        JMenuItem itemPelanggan = new JMenuItem("Pelanggan");
+        itemPelanggan.addActionListener(e -> new PelangganForm(this).setVisible(true));
+        menuMaster.add(itemPelanggan);
+
+        // Menu Lapangan (khusus ADMIN, sudah terhubung ke LapanganForm)
         if ("ADMIN".equalsIgnoreCase(user.getRole())) {
-            menuMaster.add(new JMenuItem("Lapangan"));
+            JMenuItem itemLapangan = new JMenuItem("Lapangan");
+            itemLapangan.addActionListener(e -> new LapanganForm(this).setVisible(true));
+            menuMaster.add(itemLapangan);
         }
-        menuTransaksi.add(new JMenuItem("Booking Lapangan"));
-        menuTransaksi.add(new JMenuItem("Pembayaran"));
-        menuTransaksi.add(new JMenuItem("Pembatalan"));
-        menuLaporan.add(new JMenuItem("Laporan Pendapatan"));
+
+        // Menu Transaksi
+        JMenuItem itemBooking = new JMenuItem("Booking Lapangan");
+        JMenuItem itemPembayaran = new JMenuItem("Pembayaran");
+        JMenuItem itemPembatalan = new JMenuItem("Pembatalan");
+        menuTransaksi.add(itemBooking);
+        menuTransaksi.add(itemPembayaran);
+        menuTransaksi.add(itemPembatalan);
+
+        // Menu Laporan
+        JMenuItem itemLaporan = new JMenuItem("Laporan Pendapatan");
+        menuLaporan.add(itemLaporan);
 
         menuBar.add(menuMaster);
         menuBar.add(menuTransaksi);
