@@ -1,0 +1,18 @@
+package com.futsal.model;
+
+public class Pelanggan {
+    private int idPelanggan;
+    private String namaPelanggan;
+    private String noHp;
+
+    public Pelanggan() {}
+
+    public int getIdPelanggan() { return idPelanggan; }
+    public void setIdPelanggan(int idPelanggan) { this.idPelanggan = idPelanggan; }
+
+    public String getNamaPelanggan() { return namaPelanggan; }
+    public void setNamaPelanggan(String namaPelanggan) { this.namaPelanggan = namaPelanggan; }
+
+    public String getNoHp() { return noHp; }
+    public void setNoHp(String noHp) { this.noHp = noHp; }
+}
