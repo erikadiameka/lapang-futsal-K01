@@ -8,6 +8,8 @@ import java.awt.*;
 import java.sql.*;
 import java.text.NumberFormat;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 public class BookingForm extends JDialog {
@@ -22,11 +24,11 @@ public class BookingForm extends JDialog {
     private DefaultTableModel tableModel;
 
     private double hargaPerJam = 0;
-    private final NumberFormat rupiah = NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
+    private final NumberFormat rupiah = NumberFormat.getCurrencyInstance(Locale.of("id", "ID"));
 
     public BookingForm(Frame parent) {
         super(parent, "Form Booking Lapangan", true);
-        setSize(860, 560);
+        setSize(900, 560);
         setLocationRelativeTo(parent);
         initUI();
         loadPelanggan();
@@ -119,7 +121,7 @@ public class BookingForm extends JDialog {
         formPanel.add(btnPanel, gbc);
 
         // === TABEL DAFTAR BOOKING ===
-        String[] cols = {"ID", "Pelanggan", "Lapangan", "Tanggal", "Jam Mulai", "Durasi (Jam)", "Total", "Status"};
+        String[] cols = {"ID", "Pelanggan", "Lapangan", "Tanggal Main", "Jam Mulai", "Jam Selesai", "Durasi", "Total Bayar", "Status"};
         tableModel = new DefaultTableModel(cols, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -205,21 +207,35 @@ public class BookingForm extends JDialog {
         }
 
         String tanggal = txtTanggal.getText().trim();
-        String jamMulai = txtJamMulai.getText().trim();
+        String jamMulaiStr = txtJamMulai.getText().trim();
         int durasi = (Integer) spDurasi.getValue();
         double total = hargaPerJam * durasi;
 
-        String sql = "INSERT INTO booking (id_pelanggan, id_lapangan, tanggal_booking, jam_mulai, durasi_jam, total_harga, status_booking) "
-                   + "VALUES (?, ?, ?, ?, ?, ?, 'BOOKED')";
+        // Hitung jam_selesai otomatis dari jam_mulai + durasi
+        String jamSelesaiStr;
+        try {
+            LocalTime mulai = LocalTime.parse(jamMulaiStr, DateTimeFormatter.ofPattern("H:mm"));
+            LocalTime selesai = mulai.plusHours(durasi);
+            jamMulaiStr = mulai.format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+            jamSelesaiStr = selesai.format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Format Jam Mulai harus HH:MM (contoh: 10:00).");
+            return;
+        }
+
+        String sql = "INSERT INTO booking (id_pengguna, id_pelanggan, id_lapangan, tanggal_main, jam_mulai, jam_selesai, durasi_jam, total_bayar, status_booking) "
+                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')";
 
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, pel.id);
-            ps.setInt(2, lap.id);
-            ps.setString(3, tanggal);
-            ps.setString(4, jamMulai);
-            ps.setInt(5, durasi);
-            ps.setDouble(6, total);
+            ps.setInt(1, 1); // ID pengguna admin default
+            ps.setInt(2, pel.id);
+            ps.setInt(3, lap.id);
+            ps.setString(4, tanggal);
+            ps.setString(5, jamMulaiStr);
+            ps.setString(6, jamSelesaiStr);
+            ps.setInt(7, durasi);
+            ps.setDouble(8, total);
             ps.executeUpdate();
 
             JOptionPane.showMessageDialog(this, "Booking berhasil disimpan!");
@@ -231,8 +247,8 @@ public class BookingForm extends JDialog {
 
     private void loadDataBooking() {
         tableModel.setRowCount(0);
-        String sql = "SELECT b.id_booking, p.nama_pelanggan, l.nama_lapangan, b.tanggal_booking, "
-                   + "b.jam_mulai, b.durasi_jam, b.total_harga, b.status_booking "
+        String sql = "SELECT b.id_booking, p.nama_pelanggan, l.nama_lapangan, b.tanggal_main, "
+                   + "b.jam_mulai, b.jam_selesai, b.durasi_jam, b.total_bayar, b.status_booking "
                    + "FROM booking b "
                    + "JOIN pelanggan p ON b.id_pelanggan = p.id_pelanggan "
                    + "JOIN lapangan l ON b.id_lapangan = l.id_lapangan "
@@ -245,10 +261,11 @@ public class BookingForm extends JDialog {
                         rs.getInt("id_booking"),
                         rs.getString("nama_pelanggan"),
                         rs.getString("nama_lapangan"),
-                        rs.getString("tanggal_booking"),
+                        rs.getString("tanggal_main"),
                         rs.getString("jam_mulai"),
-                        rs.getInt("durasi_jam"),
-                        rupiah.format(rs.getDouble("total_harga")),
+                        rs.getString("jam_selesai"),
+                        rs.getInt("durasi_jam") + " jam",
+                        rupiah.format(rs.getDouble("total_bayar")),
                         rs.getString("status_booking")
                 });
             }
